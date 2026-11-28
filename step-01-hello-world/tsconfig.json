@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    // TypeScript only checks the types. Wrangler turns the code into JavaScript.
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["./worker-configuration.d.ts", "node"]
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}
