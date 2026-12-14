@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's name. It becomes part of the public URL.
+  "name": "learn-mcp-step-03",
+  "main": "src/index.ts",
+  // Which version of the Cloudflare runtime behaviour to use.
+  "compatibility_date": "2026-12-04",
+  // The notes live in Workers KV, which every copy of the Worker can read.
+  // The id is not a secret. Local runs and tests use a pretend store on this laptop.
+  "kv_namespaces": [
+    {
+      "binding": "NOTES",
+      "id": "cff67c66af5a4b48851b41aa45a25436"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
