@@ -5,8 +5,10 @@ import {
   CLIENT_INFO_META_KEY,
   PROTOCOL_VERSION_META_KEY,
 } from "@modelcontextprotocol/server";
-import { exports } from "cloudflare:workers";
+import { createExecutionContext } from "cloudflare:test";
 import { expect } from "vitest";
+import type { Identity } from "../src/identity";
+import { serveMcp } from "../src/mcp";
 
 const PROTOCOL_VERSION = "2026-07-28";
 
@@ -41,6 +43,13 @@ export function mcpRequest(
   });
 }
 
+// The tool tests start after sign-in, as this person. auth.test.ts covers sign-in itself.
+export const TEST_IDENTITY: Identity = { userId: "test-user", orgId: "test-company", role: "admin" };
+
+export function callMcp(request: Request): Promise<Response> {
+  return serveMcp(request, TEST_IDENTITY, createExecutionContext());
+}
+
 interface Reply<T> {
   result?: T;
   error?: { code: number; message: string };
@@ -51,7 +60,7 @@ async function reply<T>(
   params: Record<string, unknown>,
   name?: string,
 ): Promise<Reply<T>> {
-  const response = await exports.default.fetch(mcpRequest(method, params, name));
+  const response = await callMcp(mcpRequest(method, params, name));
   const text = await response.text();
   // The server may answer with plain JSON or with an event stream ("data: ..." lines).
   const isStream = response.headers.get("content-type")?.includes("text/event-stream");

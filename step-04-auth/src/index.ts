@@ -1,33 +1,40 @@
-import { McpServer } from "@modelcontextprotocol/server";
-import { createMcpHandler } from "agents/mcp/server";
+// The front door: sign-in pages, the sign-in server, and the protected /mcp address.
+
+import { requireMcpAuth } from "@better-auth/mcp";
 import { env } from "cloudflare:workers";
-import { registerNotesPrompts } from "./notes-prompts";
-import { registerNotesResources } from "./notes-resources";
-import { registerNotesTools } from "./notes-tools";
-
-// Tell every client that is listening that the list of note resources has changed.
-// It reaches only clients holding a subscriptions/listen stream open on this same copy
-// of the Worker. That is fine here: any client can ask resources/list again at any time.
-function notesListChanged(): void {
-  handler.notify.resourcesChanged();
-}
-
-// This "factory" runs once for EVERY request and builds a brand new server.
-// Nothing about one request is kept for the next one (the server is stateless).
-// Anything that must be remembered goes into Workers KV (the NOTES binding).
-function createServer(): McpServer {
-  const server = new McpServer({ name: "learn-mcp-step-03", version: "0.3.0" });
-  registerNotesTools(server, env.NOTES, notesListChanged);
-  registerNotesResources(server, env.NOTES);
-  registerNotesPrompts(server);
-  return server;
-}
-
-// The handler is created once, when the Worker starts. It serves the /mcp path.
-const handler = createMcpHandler(createServer);
+import { createAuth } from "./auth";
+import { ORG_CLAIM } from "./auth-options";
+import { findIdentity } from "./identity";
+import { serveMcp } from "./mcp";
+import { authPage } from "./pages";
 
 export default {
-  fetch(request, env, ctx) {
-    return handler(request, env, ctx);
+  async fetch(request, _env, ctx) {
+    const { pathname } = new URL(request.url);
+    const page = request.method === "GET" ? authPage(pathname) : null;
+    if (page) return page;
+
+    if (pathname === "/mcp") {
+      // No valid token means 401, with the address where the app can learn to sign in.
+      return requireMcpAuth(createAuth(), async (authorized, claims) => {
+        const orgId = claims[ORG_CLAIM];
+        const identity =
+          typeof claims.sub === "string" && typeof orgId === "string"
+            ? await findIdentity(claims.sub, orgId)
+            : null;
+        if (!identity) {
+          return Response.json(
+            { error: "You are no longer a member of this company." },
+            { status: 403 },
+          );
+        }
+        return serveMcp(authorized, identity, ctx);
+      }, { resource: `${env.BETTER_AUTH_URL}/mcp`, issuer: `${env.BETTER_AUTH_URL}/api/auth` })(request);
+    }
+
+    if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
+      return createAuth().handler(request);
+    }
+    return new Response("Not found", { status: 404 });
   },
 } satisfies ExportedHandler<Env>;

@@ -10,6 +10,7 @@ import {
   type McpServer,
 } from "@modelcontextprotocol/server";
 import { getNote, listNotes, NOTE_ID_PATTERN } from "./notes-store";
+import type { NotesStore } from "./notes-store";
 
 // resources/list shows only the newest notes, so the answer stays small.
 // Older notes can still be read by their address, or found with list_notes.
@@ -30,11 +31,11 @@ async function fromStore<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-export function registerNotesResources(server: McpServer, kv: KVNamespace): void {
+export function registerNotesResources(server: McpServer, store: NotesStore): void {
   const template = new ResourceTemplate("note://{id}", {
     // Answers resources/list: one entry for each note.
     list: async () => {
-      const { notes } = await fromStore(() => listNotes(kv, MAX_LISTED_RESOURCES));
+      const { notes } = await fromStore(() => listNotes(store, MAX_LISTED_RESOURCES));
       return {
         resources: notes.map((note) => ({
           uri: noteUri(note.id),
@@ -62,7 +63,7 @@ export function registerNotesResources(server: McpServer, kv: KVNamespace): void
       if (typeof id !== "string" || !NOTE_ID_PATTERN.test(id)) {
         throw new ResourceNotFoundError(uri.href);
       }
-      const note = await fromStore(() => getNote(kv, id));
+      const note = await fromStore(() => getNote(store, id));
       if (!note) throw new ResourceNotFoundError(uri.href);
 
       // The body was typed by a person, so we label it as data for the model.

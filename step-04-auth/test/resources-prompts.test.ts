@@ -1,12 +1,10 @@
 // Tests for resources, the prompt and the list-changed notification.
 // Each one talks to the Worker over MCP, the way a real client does.
 
-import { createExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
 import type { Note } from "../src/notes-store";
-import { mcpRequest, send, sendForError } from "./mcp-client";
+import { callMcp, mcpRequest, send, sendForError } from "./mcp-client";
 
 const sample = {
   customer: "Karachi Foods",
@@ -140,15 +138,8 @@ describe("the summarize_notes prompt", () => {
 });
 
 describe("the list-changed notification", () => {
-  // This test calls the Worker's fetch directly. Going through exports.default would make
-  // the test runner refuse to pass a stream between two requests; a real server
-  // (npm run dev) does not, as the two curl commands in NOTES.md show.
-  const call = (request: Request) =>
-    worker.fetch(
-      request as Request<unknown, IncomingRequestCfProperties>,
-      env,
-      createExecutionContext(),
-    );
+  // Calls the server directly, so the stream and the create happen in the same test request.
+  const call = callMcp;
 
   it("arrives on an open subscriptions/listen stream when a note is created", async () => {
     const response = await call(

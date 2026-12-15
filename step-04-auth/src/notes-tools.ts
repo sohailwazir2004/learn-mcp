@@ -12,6 +12,7 @@ import {
   NOTE_KINDS,
   type NoteSummary,
 } from "./notes-store";
+import type { NotesStore } from "./notes-store";
 
 // ---- Input fields ----
 
@@ -81,7 +82,7 @@ function describeNote(note: NoteSummary): string {
 // removes a note:// resource.
 export function registerNotesTools(
   server: McpServer,
-  kv: KVNamespace,
+  store: NotesStore,
   onListChanged: () => void,
 ): void {
   server.registerTool(
@@ -115,7 +116,7 @@ export function registerNotesTools(
     async ({ limit, cursor }) =>
       withStore(
         async () => {
-          const page = await listNotes(kv, limit, cursor);
+          const page = await listNotes(store, limit, cursor);
           const lines = page.notes.map(describeNote);
           const more = page.nextCursor
             ? `\nMore notes exist. Call list_notes with cursor "${page.nextCursor}".`
@@ -142,7 +143,7 @@ export function registerNotesTools(
     },
     async ({ id }) =>
       withStore(async () => {
-        const note = await getNote(kv, id);
+        const note = await getNote(store, id);
         if (!note) return notFound(id);
         // The body was typed by a person, so we label it as data for the model.
         return success(
@@ -188,7 +189,7 @@ export function registerNotesTools(
     },
     async (input) =>
       withStore(async () => {
-        const note = await createNote(kv, input);
+        const note = await createNote(store, input);
         onListChanged();
         return success(`Saved note ${describeNote(note)}`, { note });
       }),
@@ -217,7 +218,7 @@ export function registerNotesTools(
     },
     async ({ id }) =>
       withStore(async () => {
-        const note = await deleteNote(kv, id);
+        const note = await deleteNote(store, id);
         if (!note) return notFound(id);
         onListChanged();
         return success(`Deleted note ${describeNote(note)}`, {

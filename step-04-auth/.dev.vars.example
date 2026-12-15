@@ -1,0 +1,2 @@
+# Copy to .dev.vars for local runs. Never commit .dev.vars.
+BETTER_AUTH_SECRET=put-a-long-random-value-here

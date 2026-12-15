@@ -50,7 +50,7 @@ beforeEach(async () => {
 });
 
 describe("the tool list", () => {
-  it("offers exactly the four notes tools, with honest annotations", async () => {
+  it("offers the four notes tools and the members tool, with honest annotations", async () => {
     const { tools } = await send<{ tools: ToolInfo[] }>("tools/list", {});
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
 
@@ -58,6 +58,7 @@ describe("the tool list", () => {
       "create_note",
       "delete_note",
       "get_note",
+      "list_company_members",
       "list_notes",
     ]);
     expect(tools.every((tool) => tool.description)).toBe(true);

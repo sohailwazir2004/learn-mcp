@@ -5,11 +5,13 @@
     "module": "es2022",
     "moduleResolution": "bundler",
     "isolatedModules": true,
-    // TypeScript only checks the types. Wrangler turns the code into JavaScript.
+    // TypeScript only checks the types. cf turns the code into JavaScript.
     "noEmit": true,
+    // Lets the schema script (run by Node) import the same .ts files.
+    "allowImportingTsExtensions": true,
     "strict": true,
     "skipLibCheck": true,
-    "types": ["./worker-configuration.d.ts", "node", "@cloudflare/vitest-plugin/types"]
+    "types": ["node", "@cloudflare/vitest-plugin/types"]
   },
-  "include": ["src", "test", "vitest.config.ts"]
+  "include": [".cloudflare/types", "cloudflare.config.ts", "vite.config.ts", "src", "test", "vitest.config.ts"]
 }
